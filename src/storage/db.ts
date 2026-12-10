@@ -41,7 +41,11 @@ async function tx<T>(store: string, mode: IDBTransactionMode, fn: (s: IDBObjectS
 
 export const db = {
   profiles: () => tx<Profile[]>('profiles', 'readonly', (s) => s.getAll()),
-  saveProfile: (p: Profile) => tx('profiles', 'readwrite', (s) => s.put({ ...p, updatedAt: Date.now() })),
+  saveProfile: async (p: Profile) => {
+    // ask the browser not to clear the handwriting when storage gets tight / after inactivity
+    navigator.storage?.persist?.().catch(() => {});
+    await tx('profiles', 'readwrite', (s) => s.put({ ...p, updatedAt: Date.now() }));
+  },
   deleteProfile: (id: string) => tx('profiles', 'readwrite', (s) => s.delete(id)),
   history: async () => (await tx<HistoryEntry[]>('history', 'readonly', (s) => s.getAll())).sort((a, b) => b.createdAt - a.createdAt),
   addHistory: async (e: HistoryEntry) => {

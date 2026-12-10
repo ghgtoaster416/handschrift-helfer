@@ -28,6 +28,10 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
           Deine Handschrift bleibt auf diesem Gerät. Über „Handschrift“ → „Sichern“ bekommst du eine Datei, die du auf dem
           anderen Gerät mit „Laden“ wieder einspielst. Freunde öffnen einfach die gleiche Adresse und richten ihre eigene Schrift ein.
         </p>
+        <p className="warn">
+          Wichtig am iPad: Safari und ein Symbol auf dem Home-Bildschirm haben <b>getrennte Speicher</b>. Der Kurzbefehl öffnet
+          Safari – richte deine Handschrift deshalb in Safari ein und mach danach eine Sicherung.
+        </p>
         <p className="muted small">Demo-Schrift: „EMS Readability“ (SIL Open Font License). GoodNotes-Format nach den offenen Projekten InkLift, inkterop und parser-for-goodnotes (MIT).</p>
       </div>
     </div>

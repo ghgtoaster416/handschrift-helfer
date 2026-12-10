@@ -3,7 +3,8 @@
 Text (z.B. eine Antwort von Claude) einfügen → er wird in **deiner eigenen Handschrift** geschrieben:
 als **GoodNotes-Datei mit echter Tinte** (radieren, Lasso, umfärben), als PDF oder als PNG.
 
-**App öffnen:** https://ghgtoaster416.github.io/handschrift-helfer/ (in Safari → Teilen → „Zum Home-Bildschirm“)
+**App öffnen:** https://ghgtoaster416.github.io/handschrift-helfer/ – am iPad in Safari (der Kurzbefehl öffnet ebenfalls Safari;
+ein Home-Bildschirm-Symbol hätte einen getrennten Speicher ohne deine Handschrift).
 
 - Läuft komplett im Browser (Safari auf dem iPad), auch offline nach dem ersten Besuch.
 - Deine Handschrift bleibt auf deinem Gerät (IndexedDB). Sicherung über „Handschrift → Sichern“.
