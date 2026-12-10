@@ -3,6 +3,8 @@
 Text (z.B. eine Antwort von Claude) einfügen → er wird in **deiner eigenen Handschrift** geschrieben:
 als **GoodNotes-Datei mit echter Tinte** (radieren, Lasso, umfärben), als PDF oder als PNG.
 
+**App öffnen:** https://ghgtoaster416.github.io/handschrift-helfer/ (in Safari → Teilen → „Zum Home-Bildschirm“)
+
 - Läuft komplett im Browser (Safari auf dem iPad), auch offline nach dem ersten Besuch.
 - Deine Handschrift bleibt auf deinem Gerät (IndexedDB). Sicherung über „Handschrift → Sichern“.
 - Mehrere Handschriften pro Gerät (z.B. für Freunde).
@@ -35,7 +37,7 @@ folgt öffentlichen Reverse-Engineering-Notizen. Er wird mit den GoodNotes-Versi
 - **InkLift** (MIT) – Aufbau des Kugelschreiber-Strichs („tpl“) und des Journals.
 - **inkterop** (MIT, Doku CC BY) – Formatbeschreibung.
 - **parser-for-goodnotes** von Kaih1825 (MIT) – Beispieldateien zum Abgleich.
-- **EMS Readability** aus „hersheytext“ (SIL Open Font License 1.1) – Demo-Schrift, bis die eigene Handschrift eingerichtet ist.
+- **EMS Readability** aus „hersheytext“ (SIL Open Font License 1.1, siehe `LICENSES/OFL-1.1-demo-font.txt`) – Demo-Schrift, bis die eigene Handschrift eingerichtet ist.
 - **pdf-lib** (MIT), **fflate** (MIT), **React** (MIT).
 
 GoodNotes ist eine Marke der Goodnotes Limited. Dieses Projekt ist nicht mit GoodNotes verbunden.
