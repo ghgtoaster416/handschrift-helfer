@@ -1,0 +1,4 @@
+node_modules
+dist
+phase0/
+*.log
