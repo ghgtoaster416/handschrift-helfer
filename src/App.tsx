@@ -33,7 +33,8 @@ function readHashText(): string | null {
 
 export default function App() {
   const [text, setText] = useState<string>(() => readHashText() ?? localStorage.getItem('hh.text') ?? SAMPLE);
-  const [w, setW] = useState<WritingSettings>(() => loadSetting('writing', DEFAULT_WRITING));
+  // only the ballpoint is offered (it is what GoodNotes opens as real ink)
+  const [w, setW] = useState<WritingSettings>(() => ({ ...loadSetting('writing', DEFAULT_WRITING), pen: 'ballpoint' }));
   const [paper, setPaper] = useState<PaperSettings>(() => loadSetting('paper', DEFAULT_PAPER));
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [profileId, setProfileId] = useState<string | null>(() => localStorage.getItem('hh.profile'));

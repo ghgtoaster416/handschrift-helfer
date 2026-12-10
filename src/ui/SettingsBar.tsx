@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { WritingSettings } from '../core/layout';
 import type { Profile } from '../core/model';
 import { FORMATS, KINDS, PAPER_COLORS, type PaperSettings } from '../core/paper';
-import { HIGHLIGHT_COLORS, INK_COLORS, PEN_LABELS, PEN_WIDTHS } from '../core/pens';
+import { HIGHLIGHT_COLORS, INK_COLORS, PEN_WIDTHS } from '../core/pens';
 
 interface Props {
   w: WritingSettings;
@@ -33,7 +33,7 @@ export function SettingsBar({ w, paper, profiles, profileId, onW, onPaper, onPro
           {profile ? profile.name : 'Demo-Schrift'}
         </button>
         <button className={`pill ${open === 'pen' ? 'on' : ''}`} onClick={() => toggle('pen')}>
-          <small>Stift · {PEN_LABELS[w.pen]}</small>
+          <small>Kugelschreiber</small>
           <span><span className="dot" style={{ background: w.color }} /> {ink?.name ?? 'Eigene Farbe'}</span>
         </button>
         <button className={`pill ${open === 'paper' ? 'on' : ''}`} onClick={() => toggle('paper')}>
@@ -61,14 +61,6 @@ export function SettingsBar({ w, paper, profiles, profileId, onW, onPaper, onPro
 
       {open === 'pen' && (
         <div className="panel">
-          <div className="seg">
-            {(Object.keys(PEN_LABELS) as (keyof typeof PEN_LABELS)[]).map((k) => (
-              <button key={k} className={w.pen === k ? 'on' : ''} onClick={() => set('pen', k)}>{PEN_LABELS[k]}</button>
-            ))}
-          </div>
-          {w.pen !== 'ballpoint' && (
-            <p className="hint">Hinweis: In der GoodNotes-Datei wird {PEN_LABELS[w.pen]} vorerst als Kugelschreiber-Tinte gespeichert (Druckstärke folgt nach dem Test mit deiner Beispieldatei). PDF und PNG zeigen den echten Strich.</p>
-          )}
           <div className="seg">
             {PEN_WIDTHS.map((p) => (
               <button key={p.label} className={Math.abs(w.width - p.value) < 0.01 ? 'on' : ''} onClick={() => set('width', p.value)}>{p.label}</button>
