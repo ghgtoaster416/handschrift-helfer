@@ -81,8 +81,16 @@ export function bounds(strokes: { points: { x: number; y: number }[] }[]) {
   return { minX, maxX, minY, maxY };
 }
 
+/** Stand-ins when a character was not written during setup (typographic -> handwritten). */
+export const SUBSTITUTES: Record<string, string> = {
+  '–': '-', '—': '-', '−': '-', '‐': '-', '‑': '-',
+  '„': '"', '“': '"', '”': '"', '«': '"', '»': '"', '‚': "'", '‘': "'", '’': "'", '´': "'", '`': "'",
+  '…': '...', '•': '-', '·': '.', '×': 'x', '÷': ':', '≤': '<=', '≥': '>=', '≠': '=/', '→': '->', '⇒': '=>',
+  ' ': ' ', ' ': ' ',
+};
+
 const COMBINING: Record<string, string> = {
-  '́': '´', '̀': '`', '̂': '^', '̈': '¨', '̃': '~', '̧': '¸', '̊': '˚', '̌': 'ˇ',
+  '\u0301': '´', '\u0300': '`', '\u0302': 'ˆ', '\u0308': '¨', '\u0303': '˜', '\u0327': '¸', '\u030a': '˚', '\u030c': 'ˇ',
 };
 
 /** Glyph lookup: own handwriting first, then composed accents, then the demo font. */
@@ -96,6 +104,14 @@ class Glyphs {
 
   has(ch: string) {
     return !!this.profile?.glyphs[ch]?.length;
+  }
+
+  /** can this character be written without falling back to the demo font? */
+  available(ch: string): boolean {
+    if (!this.profile) return !!DEMO[ch]?.strokes.length;
+    if (this.has(ch)) return true;
+    const nfd = ch.normalize('NFD');
+    return nfd.length === 2 && !!COMBINING[nfd[1]] && this.has(nfd[0]) && this.has(COMBINING[nfd[1]]);
   }
 
   /** one or two glyph pieces (base + accent) */
@@ -167,7 +183,8 @@ function shapeWord(c: Ctx, text: string, run: Run, sizeMul: number): Word {
   const xh = c.xh * sizeMul * scriptMul;
   const glyphs: PlacedGlyph[] = [];
   let x = 0;
-  for (const ch of text) {
+  const chars = [...text].flatMap((ch) => (!c.glyphs.available(ch) && SUBSTITUTES[ch] ? [...SUBSTITUTES[ch]] : [ch]));
+  for (const ch of chars) {
     const pieces = c.glyphs.get(ch);
     if (!pieces.length) continue;
     const base = pieces[0].v;

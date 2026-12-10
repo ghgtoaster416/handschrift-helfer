@@ -1,0 +1,41 @@
+# Handschrift-Helfer
+
+Text (z.B. eine Antwort von Claude) einfügen → er wird in **deiner eigenen Handschrift** geschrieben:
+als **GoodNotes-Datei mit echter Tinte** (radieren, Lasso, umfärben), als PDF oder als PNG.
+
+- Läuft komplett im Browser (Safari auf dem iPad), auch offline nach dem ersten Besuch.
+- Deine Handschrift bleibt auf deinem Gerät (IndexedDB). Sicherung über „Handschrift → Sichern“.
+- Mehrere Handschriften pro Gerät (z.B. für Freunde).
+
+## Entwicklung
+
+```powershell
+npm install
+npm run dev        # http://localhost:5173
+npm test           # Unit-Tests
+npm run build      # fertige Version in dist/
+npm run phase0     # GoodNotes-Testdateien in phase0/ (zum Prüfen auf dem iPad)
+```
+
+Aufbau:
+
+- `src/core/` – reine Logik ohne Browser (Text erkennen, Layout, Papier, Stifte, Export .goodnotes/PDF)
+- `src/capture/` – Einrichtung der Handschrift (Apple Pencil)
+- `src/ui/` – Oberfläche
+- `src/storage/` – Speicher auf dem Gerät
+- `tools/` – Entwickler-Skripte (Demo-Schrift, Testdateien, Icons)
+
+## GoodNotes-Format
+
+Das `.goodnotes`-Format ist nicht offiziell dokumentiert. Der Writer in `src/core/export/goodnotes.ts`
+folgt öffentlichen Reverse-Engineering-Notizen. Er wird mit den GoodNotes-Versionen geprüft, die wir selbst testen.
+
+## Danke / Lizenzen
+
+- **InkLift** (MIT) – Aufbau des Kugelschreiber-Strichs („tpl“) und des Journals.
+- **inkterop** (MIT, Doku CC BY) – Formatbeschreibung.
+- **parser-for-goodnotes** von Kaih1825 (MIT) – Beispieldateien zum Abgleich.
+- **EMS Readability** aus „hersheytext“ (SIL Open Font License 1.1) – Demo-Schrift, bis die eigene Handschrift eingerichtet ist.
+- **pdf-lib** (MIT), **fflate** (MIT), **React** (MIT).
+
+GoodNotes ist eine Marke der Goodnotes Limited. Dieses Projekt ist nicht mit GoodNotes verbunden.

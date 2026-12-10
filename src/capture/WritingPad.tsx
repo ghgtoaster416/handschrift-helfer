@@ -1,0 +1,224 @@
+// Ten boxes with school-style guide lines. Writes with the Apple Pencil (pressure, timing),
+// ignores the palm when "pen only" is on. Strokes are stored in glyph space right away.
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { GlyphStroke, GlyphVariant, InkPoint } from '../core/model';
+import { GUIDES, toBoxSpace, toGlyphSpace } from './normalize';
+
+interface Props {
+  initial: GlyphVariant[];
+  count: number;
+  penOnly: boolean;
+  onChange: (boxes: GlyphStroke[][]) => void;
+  /** a pen was seen: the parent may switch to pen-only */
+  onPenSeen?: () => void;
+}
+
+const GAP = 10;
+
+export function WritingPad({ initial, count, penOnly, onChange, onPenSeen }: Props) {
+  const wrap = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [size, setSize] = useState({ w: 600, cols: 5, box: { width: 110, height: 130 } });
+  const boxes = useRef<GlyphStroke[][]>([]);
+  const active = useRef<{ box: number; stroke: GlyphStroke; t0: number; pointerId: number } | null>(null);
+  const history = useRef<number[]>([]);
+  const [, force] = useState(0);
+
+  // load saved variants once; the parent remounts the pad (key) for each character
+  useEffect(() => {
+    boxes.current = Array.from({ length: count }, (_, i) => (initial[i] ? initial[i].strokes.map((s) => ({ points: [...s.points] })) : []));
+    history.current = [];
+    onChange(boxes.current);
+    force((n) => n + 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // responsive grid
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => {
+      const w = el.clientWidth;
+      const cols = w > 900 ? 5 : w > 560 ? 4 : 3;
+      const bw = Math.floor((w - GAP * (cols - 1)) / cols);
+      setSize({ w, cols, box: { width: bw, height: Math.round(bw * 1.12) } });
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const rows = Math.ceil(count / size.cols);
+  const H = rows * size.box.height + (rows - 1) * GAP;
+
+  const boxOrigin = useCallback(
+    (i: number) => ({ x: (i % size.cols) * (size.box.width + GAP), y: Math.floor(i / size.cols) * (size.box.height + GAP) }),
+    [size],
+  );
+
+  const draw = useCallback(() => {
+    const c = canvas.current;
+    if (!c) return;
+    const dpr = window.devicePixelRatio || 1;
+    if (c.width !== Math.round(size.w * dpr) || c.height !== Math.round(H * dpr)) {
+      c.width = Math.round(size.w * dpr);
+      c.height = Math.round(H * dpr);
+    }
+    const ctx = c.getContext('2d')!;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, size.w, H);
+    const { width: bw, height: bh } = size.box;
+    for (let i = 0; i < count; i++) {
+      const o = boxOrigin(i);
+      const filled = boxes.current[i]?.length > 0;
+      ctx.fillStyle = filled ? '#ffffff' : '#fbfcfe';
+      ctx.strokeStyle = filled ? '#9fb7d6' : '#d5dde8';
+      ctx.lineWidth = 1;
+      roundRect(ctx, o.x + 0.5, o.y + 0.5, bw - 1, bh - 1, 10);
+      ctx.fill();
+      ctx.stroke();
+      const line = (f: number, color: string, dash: number[] = []) => {
+        ctx.save();
+        ctx.setLineDash(dash);
+        ctx.strokeStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(o.x + 6, o.y + f * bh);
+        ctx.lineTo(o.x + bw - 6, o.y + f * bh);
+        ctx.stroke();
+        ctx.restore();
+      };
+      line(GUIDES.cap, '#e3e8ef');
+      line(GUIDES.mid, '#c9d4e2', [4, 4]);
+      line(GUIDES.base, '#8aa3c2');
+      line(GUIDES.desc, '#e3e8ef');
+      ctx.fillStyle = '#b4c0cf';
+      ctx.font = '11px system-ui';
+      ctx.fillText(String(i + 1), o.x + 8, o.y + 15);
+      // ink
+      ctx.strokeStyle = '#12358c';
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (const s of boxes.current[i] ?? []) {
+        for (let k = 1; k < s.points.length; k++) {
+          const a = toBoxSpace(s.points[k - 1], size.box);
+          const b = toBoxSpace(s.points[k], size.box);
+          ctx.lineWidth = 1.4 + 2.6 * s.points[k].p;
+          ctx.beginPath();
+          ctx.moveTo(o.x + a.x, o.y + a.y);
+          ctx.lineTo(o.x + b.x, o.y + b.y);
+          ctx.stroke();
+        }
+        if (s.points.length === 1) {
+          const a = toBoxSpace(s.points[0], size.box);
+          ctx.beginPath();
+          ctx.arc(o.x + a.x, o.y + a.y, 1.6, 0, Math.PI * 2);
+          ctx.fillStyle = '#12358c';
+          ctx.fill();
+        }
+      }
+    }
+  }, [size, H, count, boxOrigin]);
+
+  useEffect(draw);
+
+  const local = (e: PointerEvent | React.PointerEvent) => {
+    const r = canvas.current!.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+
+  const boxAt = (x: number, y: number) => {
+    for (let i = 0; i < count; i++) {
+      const o = boxOrigin(i);
+      if (x >= o.x && x <= o.x + size.box.width && y >= o.y && y <= o.y + size.box.height) return i;
+    }
+    return -1;
+  };
+
+  const pointFrom = (e: PointerEvent, box: number, t0: number): InkPoint => {
+    const o = boxOrigin(box);
+    const p = local(e);
+    const pressure = e.pointerType === 'pen' ? e.pressure || 0.5 : 0.5;
+    return toGlyphSpace({ x: p.x - o.x, y: p.y - o.y, p: pressure, t: e.timeStamp - t0 }, size.box);
+  };
+
+  const onDown = (e: React.PointerEvent) => {
+    if (e.pointerType === 'pen') onPenSeen?.();
+    if (penOnly && e.pointerType === 'touch') return;
+    const p = local(e);
+    const box = boxAt(p.x, p.y);
+    if (box < 0) return;
+    e.preventDefault();
+    try {
+      (e.target as Element).setPointerCapture(e.pointerId);
+    } catch {
+      /* pointer already gone */
+    }
+    const t0 = e.timeStamp;
+    const stroke: GlyphStroke = { points: [pointFrom(e.nativeEvent, box, t0)] };
+    boxes.current[box].push(stroke);
+    active.current = { box, stroke, t0, pointerId: e.pointerId };
+    draw();
+  };
+
+  const onMove = (e: React.PointerEvent) => {
+    const a = active.current;
+    if (!a || e.pointerId !== a.pointerId) return;
+    const evs = e.nativeEvent.getCoalescedEvents?.() ?? [e.nativeEvent];
+    for (const ev of evs.length ? evs : [e.nativeEvent]) a.stroke.points.push(pointFrom(ev, a.box, a.t0));
+    draw();
+  };
+
+  const onUp = (e: React.PointerEvent) => {
+    const a = active.current;
+    if (!a || e.pointerId !== a.pointerId) return;
+    active.current = null;
+    history.current.push(a.box);
+    onChange(boxes.current);
+    draw();
+  };
+
+  return (
+    <div ref={wrap} className="pad-wrap">
+      <canvas
+        ref={canvas}
+        className="pad"
+        style={{ width: size.w, height: H }}
+        onPointerDown={onDown}
+        onPointerMove={onMove}
+        onPointerUp={onUp}
+        onPointerCancel={onUp}
+      />
+      <div className="pad-actions">
+        <button
+          onClick={() => {
+            const b = history.current.pop();
+            if (b !== undefined) boxes.current[b].pop();
+            onChange(boxes.current);
+            draw();
+          }}
+        >
+          ↶ Rückgängig
+        </button>
+        <button
+          onClick={() => {
+            boxes.current = boxes.current.map(() => []);
+            history.current = [];
+            onChange(boxes.current);
+            draw();
+          }}
+        >
+          Alle Kästchen leeren
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
