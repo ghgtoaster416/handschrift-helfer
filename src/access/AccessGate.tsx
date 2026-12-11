@@ -1,7 +1,7 @@
 // The lock in front of the app: opens for the master device and for valid access codes.
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { ACCESS } from './config';
-import { fingerprint, publicKeyBytes, verifyInvite, type Invite, type Trust, type Verdict } from './codes';
+import { fingerprint, normalizeId, publicKeyBytes, verifyInvite, type Invite, type Trust, type Verdict } from './codes';
 import { createMasterKeys, forgetCode, loadMasterKeys, storeCode, storedCode } from './keystore';
 
 export type Access = { role: 'master'; fingerprint: string; keys: CryptoKeyPair; trust: Trust } | { role: 'guest'; invite: Invite };
@@ -24,7 +24,7 @@ const REASONS: Record<Exclude<Verdict, { ok: true }>['reason'], string> = {
 };
 
 async function trust(localMaster: string | null): Promise<Trust> {
-  const masters = [...ACCESS.masters];
+  const masters = ACCESS.masters.map(normalizeId);
   // while developing (npm run dev) the device's own key counts as master
   if (import.meta.env.DEV && localMaster) masters.push(localMaster);
   return { masters, generation: ACCESS.generation, revoked: ACCESS.revoked };
