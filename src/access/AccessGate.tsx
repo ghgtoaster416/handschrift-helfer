@@ -23,6 +23,9 @@ const REASONS: Record<Exclude<Verdict, { ok: true }>['reason'], string> = {
   expired: 'Dein Zugangscode ist abgelaufen. Frag nach einem neuen.',
 };
 
+/** The owner's hidden way to the master setup: …/handschrift-helfer/#besitzer (friends only see the code field). */
+const ownerLink = () => /^#besitzer\b/i.test(location.hash) || new URLSearchParams(location.search).has('besitzer');
+
 async function trust(localMaster: string | null): Promise<Trust> {
   const masters = ACCESS.masters.map(normalizeId);
   // while developing (npm run dev) the device's own key counts as master
@@ -51,7 +54,10 @@ async function check(): Promise<State> {
   }
   // 2. the master device itself
   if (keys && fp && !asGuest) {
-    if (t.masters.includes(fp)) return { phase: 'open', access: { role: 'master', fingerprint: fp, keys, trust: t } };
+    if (t.masters.includes(fp)) {
+      if (ownerLink()) history.replaceState(null, '', location.pathname);
+      return { phase: 'open', access: { role: 'master', fingerprint: fp, keys, trust: t } };
+    }
   }
   // 3. a code this device was let in with before (checked again every time)
   const stored = storedCode();
@@ -84,8 +90,14 @@ function LockScreen({ state, onOpen }: { state: Extract<State, { phase: 'locked'
   const [input, setInput] = useState('');
   const [message, setMessage] = useState(state.message ?? '');
   const [pending, setPending] = useState(state.pendingMaster ?? '');
-  const [showMaster, setShowMaster] = useState(!!state.pendingMaster);
+  // only on the owner's device (it already has a master key) or via the hidden owner link
+  const [showMaster, setShowMaster] = useState(() => !!state.pendingMaster || ownerLink());
   const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    const onHash = () => ownerLink() && setShowMaster(true);
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
 
   const tryCode = async () => {
     const keys = await loadMasterKeys();
@@ -123,9 +135,7 @@ function LockScreen({ state, onOpen }: { state: Extract<State, { phase: 'locked'
         </form>
         {message && <p className="lock-error">{message}</p>}
 
-        {!showMaster ? (
-          <button className="link" onClick={() => setShowMaster(true)}>Ich bin der Besitzer</button>
-        ) : (
+        {showMaster && (
           <div className="lock-master">
             {!pending ? (
               <>

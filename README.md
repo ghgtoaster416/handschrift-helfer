@@ -18,7 +18,8 @@ Die App ist privat: Sie öffnet sich nur auf dem **Master-Gerät** und mit einem
 Codes sind mit dem Schlüssel des Master-Geräts signiert (ECDSA P-256, WebCrypto; der private Schlüssel bleibt auf dem Gerät).
 Was gilt, steht in [`src/access/config.ts`](src/access/config.ts):
 
-- `masters`: Master-Kennungen (werden auf dem Sperrbildschirm unter „Ich bin der Besitzer“ angezeigt)
+- `masters`: Master-Kennungen. Ein neues Master-Gerät richtet der Besitzer über den versteckten Link
+  `…/handschrift-helfer/#besitzer` ein; Freunde sehen auf dem Sperrbildschirm nur das Code-Feld.
 - `generation`: um 1 erhöhen = alle bisherigen Codes ungültig
 - `revoked`: gesperrte Code-IDs (stehen in der Code-Liste des Masters)
 
