@@ -28,6 +28,21 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
           Deine Handschrift bleibt auf diesem Gerät. Über „Handschrift“ → „Sichern“ bekommst du eine Datei, die du auf dem
           anderen Gerät mit „Laden“ wieder einspielst. Freunde öffnen einfach die gleiche Adresse und richten ihre eigene Schrift ein.
         </p>
+        <h3>Formeln, Tabellen, Mindmaps</h3>
+        <p>
+          Formeln aus Claude (<code>$…$</code>, <code>$$…$$</code>) werden wie von Hand gesetzt: Brüche übereinander mit dem Bruchstrich auf
+          der Linie, Wurzeln, Hoch-/Tiefzahlen, Summen, Integrale, Gleichungssysteme mit Klammer, Matrizen. Tabellen aus Claude
+          werden übernommen. Mit <b>▦ Als Tabelle</b> und <b>🧠 Als Mindmap</b> unter dem Textfeld wird aus dem Text (oder nur der
+          Markierung) eine Tabelle oder Mindmap; <b>↶ Wie vorher</b> macht das rückgängig. Tabellen-Linien und die
+          Buchstaben-Position (mittig zwischen den Linien oder auf der Linie) stellst du unten bei „Mehr“ und „Schrift“ ein.
+        </p>
+
+        <h3>Zugang</h3>
+        <p>
+          Die App öffnet sich nur mit einem Zugangscode. Der Besitzer erstellt Codes über <b>🔑 Codes</b> und schickt sie als Link –
+          antippen, fertig. Der Code bleibt in dem Browser gespeichert, in dem du den Link geöffnet hast.
+        </p>
+
         <p className="warn">
           Wichtig am iPad: Safari und ein Symbol auf dem Home-Bildschirm haben <b>getrennte Speicher</b>. Der Kurzbefehl öffnet
           Safari – richte deine Handschrift deshalb in Safari ein und mach danach eine Sicherung.

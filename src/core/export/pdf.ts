@@ -21,7 +21,7 @@ function drawPaperOn(page: PDFPage, paper: PaperSettings, transparent = false) {
   for (const dot of d.dots) page.drawCircle({ x: dot.x, y: h - dot.y, size: dot.r, color: hex(dot.color) });
 }
 
-function drawStrokeOn(page: PDFPage, s: PageStroke, h: number) {
+function drawStrokeOn(page: PDFPage, s: PageStroke, h: number, onDark = false) {
   const color = rgb(s.color.r, s.color.g, s.color.b);
   if (s.pen === 'ballpoint' || s.pen === 'highlighter') {
     const q = midpointQuads(s.points);
@@ -33,7 +33,7 @@ function drawStrokeOn(page: PDFPage, s: PageStroke, h: number) {
       borderWidth: s.width,
       borderLineCap: s.pen === 'highlighter' ? LineCapStyle.Butt : LineCapStyle.Round,
       borderOpacity: s.pen === 'highlighter' ? 0.5 : 1,
-      blendMode: s.pen === 'highlighter' ? BlendMode.Multiply : undefined,
+      blendMode: s.pen === 'highlighter' && !onDark ? BlendMode.Multiply : undefined,
     });
     return;
   }
@@ -60,8 +60,9 @@ export async function documentPdf(rd: RenderedDocument, paper: PaperSettings, tr
   for (const p of rd.pages) {
     const page = doc.addPage([w, h]);
     drawPaperOn(page, paper, transparent);
-    for (const s of p.strokes) if (s.pen === 'highlighter') drawStrokeOn(page, s, h);
-    for (const s of p.strokes) if (s.pen !== 'highlighter') drawStrokeOn(page, s, h);
+    const dark = paper.color === 'dark' && !transparent;
+    for (const s of p.strokes) if (s.pen === 'highlighter') drawStrokeOn(page, s, h, dark);
+    for (const s of p.strokes) if (s.pen !== 'highlighter') drawStrokeOn(page, s, h, dark);
   }
   return doc.save();
 }

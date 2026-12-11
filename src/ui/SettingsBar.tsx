@@ -54,6 +54,13 @@ export function SettingsBar({ w, paper, profiles, profileId, onW, onPaper, onPro
             </select>
           </label>
           <Slider label="Größe" min={0.6} max={1.8} step={0.05} value={w.size} onChange={(v) => set('size', v)} fmt={(v) => `${v.toFixed(2)}×`} />
+          <label>Buchstaben-Position
+            <select value={w.align} onChange={(e) => set('align', e.target.value as WritingSettings['align'])}>
+              <option value="center">Mittig zwischen den Linien (empfohlen)</option>
+              <option value="line">Gleichmäßig auf der Linie</option>
+              <option value="raw">Genau wie geschrieben</option>
+            </select>
+          </label>
           <Slider label="Natürlichkeit" min={0} max={2} step={0.1} value={w.messiness} onChange={(v) => set('messiness', v)} fmt={(v) => (v < 0.5 ? 'sehr ordentlich' : v < 1.3 ? 'natürlich' : 'locker')} />
           <button onClick={() => set('seed', Math.floor(Math.random() * 1e9))}>🎲 Neu würfeln (andere Varianten)</button>
         </div>
@@ -125,6 +132,14 @@ export function SettingsBar({ w, paper, profiles, profileId, onW, onPaper, onPro
               <button key={c.hex} title={c.name} className={`swatch ${w.highlightColor === c.hex ? 'on' : ''}`} style={{ background: c.hex }} onClick={() => set('highlightColor', c.hex)} />
             ))}
           </div>
+          <label>Tabellen
+            <select value={w.tableStyle} onChange={(e) => set('tableStyle', e.target.value as WritingSettings['tableStyle'])}>
+              <option value="grid">mit allen Linien (Gitter)</option>
+              <option value="inner">nur innere Linien</option>
+              <option value="header">T-Tabelle (Kopflinie + Spalten)</option>
+              <option value="none">ohne Linien</option>
+            </select>
+          </label>
           <label>Aufzählungszeichen
             <select value={w.bullet} onChange={(e) => set('bullet', e.target.value as WritingSettings['bullet'])}>
               <option value="–">Strich –</option>

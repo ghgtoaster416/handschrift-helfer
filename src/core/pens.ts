@@ -15,7 +15,14 @@ export const INK_COLORS: { name: string; hex: string }[] = [
   { name: 'Rot', hex: '#c62a2a' },
   { name: 'Grün', hex: '#1f7a3e' },
   { name: 'Lila', hex: '#6a2fb0' },
+  { name: 'Weiß', hex: '#f5f5f2' },
 ];
+
+/** ink that would vanish on dark paper */
+export const isDarkInk = (hex: string) => {
+  const n = parseInt(hex.slice(1), 16);
+  return 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) < 110;
+};
 
 export const HIGHLIGHT_COLORS: { name: string; hex: string }[] = [
   { name: 'Gelb', hex: '#ffe45c' },

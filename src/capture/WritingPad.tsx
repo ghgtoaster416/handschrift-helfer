@@ -21,7 +21,10 @@ export function WritingPad({ initial, count, penOnly, onChange, onPenSeen }: Pro
   const [size, setSize] = useState({ w: 600, cols: 5, box: { width: 110, height: 130 } });
   const boxes = useRef<GlyphStroke[][]>([]);
   const active = useRef<{ box: number; stroke: GlyphStroke; t0: number; pointerId: number } | null>(null);
-  const history = useRef<number[]>([]);
+  /** undo stack: a written stroke, or boxes that were cleared (with their strokes) */
+  const history = useRef<({ stroke: number } | { cleared: { box: number; strokes: GlyphStroke[] }[] })[]>([]);
+  /** box whose delete button was tapped once ("armed"); a second tap deletes it */
+  const [armed, setArmed] = useState<number | null>(null);
   const [, force] = useState(0);
 
   // load saved variants once; the parent remounts the pad (key) for each character
@@ -70,9 +73,10 @@ export function WritingPad({ initial, count, penOnly, onChange, onPenSeen }: Pro
     for (let i = 0; i < count; i++) {
       const o = boxOrigin(i);
       const filled = boxes.current[i]?.length > 0;
-      ctx.fillStyle = filled ? '#ffffff' : '#fbfcfe';
-      ctx.strokeStyle = filled ? '#9fb7d6' : '#d5dde8';
-      ctx.lineWidth = 1;
+      const isArmed = armed === i;
+      ctx.fillStyle = isArmed ? '#fff1f1' : filled ? '#ffffff' : '#fbfcfe';
+      ctx.strokeStyle = isArmed ? '#d64545' : filled ? '#9fb7d6' : '#d5dde8';
+      ctx.lineWidth = isArmed ? 2 : 1;
       roundRect(ctx, o.x + 0.5, o.y + 0.5, bw - 1, bh - 1, 10);
       ctx.fill();
       ctx.stroke();
@@ -116,7 +120,7 @@ export function WritingPad({ initial, count, penOnly, onChange, onPenSeen }: Pro
         }
       }
     }
-  }, [size, H, count, boxOrigin]);
+  }, [size, H, count, boxOrigin, armed]);
 
   useEffect(draw);
 
@@ -147,6 +151,7 @@ export function WritingPad({ initial, count, penOnly, onChange, onPenSeen }: Pro
     const box = boxAt(p.x, p.y);
     if (box < 0) return;
     e.preventDefault();
+    if (armed !== null) setArmed(null);
     try {
       (e.target as Element).setPointerCapture(e.pointerId);
     } catch {
@@ -171,13 +176,52 @@ export function WritingPad({ initial, count, penOnly, onChange, onPenSeen }: Pro
     const a = active.current;
     if (!a || e.pointerId !== a.pointerId) return;
     active.current = null;
-    history.current.push(a.box);
+    history.current.push({ stroke: a.box });
     onChange(boxes.current);
     draw();
+    force((n) => n + 1);
+  };
+
+  const clearBoxes = (list: number[]) => {
+    const cleared = list.filter((b) => boxes.current[b].length).map((b) => ({ box: b, strokes: boxes.current[b] }));
+    if (!cleared.length) return;
+    for (const c of cleared) boxes.current[c.box] = [];
+    history.current.push({ cleared });
+    setArmed(null);
+    onChange(boxes.current);
+    force((n) => n + 1);
+  };
+
+  const undo = () => {
+    const h = history.current.pop();
+    if (!h) return;
+    if ('stroke' in h) boxes.current[h.stroke].pop();
+    else for (const c of h.cleared) boxes.current[c.box] = c.strokes;
+    setArmed(null);
+    onChange(boxes.current);
+    draw();
+    force((n) => n + 1);
   };
 
   return (
     <div ref={wrap} className="pad-wrap">
+      {Array.from({ length: count }, (_, i) => i)
+        .filter((i) => boxes.current[i]?.length)
+        .map((i) => {
+          const o = boxOrigin(i);
+          const isArmed = armed === i;
+          return (
+            <button
+              key={i}
+              className={`box-del ${isArmed ? 'armed' : ''}`}
+              style={{ left: o.x + size.box.width - (isArmed ? 96 : 40), top: o.y + 6 }}
+              title={isArmed ? 'Dieses Kästchen löschen' : 'Kästchen auswählen'}
+              onClick={() => (isArmed ? clearBoxes([i]) : setArmed(i))}
+            >
+              {isArmed ? '🗑 Löschen' : '✕'}
+            </button>
+          );
+        })}
       <canvas
         ref={canvas}
         className="pad"
@@ -188,26 +232,17 @@ export function WritingPad({ initial, count, penOnly, onChange, onPenSeen }: Pro
         onPointerCancel={onUp}
       />
       <div className="pad-actions">
-        <button
-          onClick={() => {
-            const b = history.current.pop();
-            if (b !== undefined) boxes.current[b].pop();
-            onChange(boxes.current);
-            draw();
-          }}
-        >
+        <button onClick={undo} disabled={!history.current.length}>
           ↶ Rückgängig
         </button>
-        <button
-          onClick={() => {
-            boxes.current = boxes.current.map(() => []);
-            history.current = [];
-            onChange(boxes.current);
-            draw();
-          }}
-        >
+        <button onClick={() => clearBoxes(boxes.current.map((_, i) => i))} disabled={!boxes.current.some((b) => b.length)}>
           Alle Kästchen leeren
         </button>
+        {armed !== null ? (
+          <span className="muted small pad-hint">Nochmal auf „Löschen“ tippen – oder einfach weiterschreiben, dann bleibt es.</span>
+        ) : (
+          <span className="muted small pad-hint">Ein Kästchen löschen: oben rechts auf ✕ tippen.</span>
+        )}
       </div>
     </div>
   );

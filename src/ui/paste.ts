@@ -1,5 +1,6 @@
 // Pasted HTML from claude.ai / ChatGPT (selected text, not the copy button) -> Markdown.
 // The important part: KaTeX formulas come back as $TeX$ instead of garbled duplicate text.
+import { toTable } from '../core/text/convert';
 
 export function htmlToMarkdown(html: string): string {
   const doc = new DOMParser().parseFromString(html, 'text/html');
@@ -73,5 +74,10 @@ export function pastedText(e: ClipboardEvent | React.ClipboardEvent): string | n
   const plain = cd.getData('text/plain');
   // Claude's copy button gives Markdown as plain text: prefer it.
   if (html && /katex|<math/i.test(html) && !/\$[^$]+\$/.test(plain)) return htmlToMarkdown(html);
+  // cells copied from Numbers/Excel/Google Sheets (tab-separated) become a table
+  const rows = plain.replace(/\r\n?/g, '\n').split('\n').filter((l) => l.trim());
+  const tabs = rows.map((l) => l.split('\t').length - 1);
+  if (rows.length >= 2 && tabs[0] > 0 && tabs.every((n) => n === tabs[0])) return `\n${toTable(plain)}\n`;
+  if (html && /<table/i.test(html) && !plain.includes('|')) return htmlToMarkdown(html);
   return null; // default paste
 }

@@ -2,7 +2,7 @@
 import { writeGoodNotes } from '../core/export/goodnotes';
 import { documentPdf, paperPdf } from '../core/export/pdf';
 import type { RenderedDocument, RenderedPage } from '../core/model';
-import { pageSize, type PaperSettings } from '../core/paper';
+import { PAPER_COLORS, pageSize, type PaperSettings } from '../core/paper';
 import { drawPage } from '../core/render';
 
 export function renderToCanvas(page: RenderedPage, paper: PaperSettings, scale: number, transparent = false): HTMLCanvasElement {
@@ -29,6 +29,7 @@ export async function buildGoodNotes(doc: RenderedDocument, paper: PaperSettings
     pages: doc.pages,
     backgroundPdf: await paperPdf(paper),
     thumbnailJpeg: thumb,
+    paperColor: PAPER_COLORS[paper.color].goodnotes,
   });
   return new Blob([bytes as BlobPart], { type: 'application/octet-stream' });
 }

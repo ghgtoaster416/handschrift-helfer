@@ -21,7 +21,10 @@ const SCHEMA = 24;
 /** Present in the doc-created record of independent real exports: looks like a built-in id. */
 const DOC_AUX_UUID = '5A53E89E-F4C2-4548-8DD3-E9DF9FB4592E';
 /** Built-in GoodNotes paper id used by the "standard" paper in every public sample. */
-const PAPER_NAME = 'CC365888-75C9-5DBF-B1D4-A7E8E0AD3B7F_standard_1_2 - White';
+const PAPER_ID = 'CC365888-75C9-5DBF-B1D4-A7E8E0AD3B7F_standard_1_2';
+/** GoodNotes takes the paper colour from the name suffix ("… - Yellow" in a real Mac file),
+ *  not from the background PDF: a dark PDF named "- White" shows up white. */
+export type GoodNotesPaperColor = 'White' | 'Yellow' | 'Dark';
 /** Opaque value shared by the page-link (105) and page-view (104) records of real files. */
 const PAGE_LINK_HASH = 15688314944944363575n;
 
@@ -34,6 +37,10 @@ export interface GoodNotesOptions {
   /** one-page PDF used as paper background for every page */
   backgroundPdf: Uint8Array;
   thumbnailJpeg?: Uint8Array;
+  /** colour name GoodNotes uses for the paper (default White) */
+  paperColor?: GoodNotesPaperColor;
+  /** test files only: full paper name */
+  paperNameOverride?: string;
   /** for reproducible tests */
   seed?: number;
   now?: number;
@@ -248,7 +255,7 @@ export function writeGoodNotes(o: GoodNotesOptions): Uint8Array {
       .varint(5, 1)
       .varint(6, 1)
       .message(8, new Proto().float(1, W).float(2, H))
-      .string(9, PAPER_NAME)
+      .string(9, o.paperNameOverride ?? `${PAPER_ID} - ${o.paperColor ?? 'White'}`)
       .double(10, now)
       .string(11, makeUuid(rng))
       .message(12, new Proto().message(2, clock(1, j.nonce())))

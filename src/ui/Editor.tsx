@@ -1,5 +1,6 @@
 // Text input with the handclone-style toolbar: highlighter, underline, box, heading, list.
 import { useRef, useState } from 'react';
+import { toMindmap, toTable } from '../core/text/convert';
 import { countAiFormatting, stripAiFormatting } from '../core/text/parse';
 import { pastedText } from './paste';
 
@@ -11,7 +12,26 @@ interface Props {
 export function Editor({ text, onChange }: Props) {
   const ta = useRef<HTMLTextAreaElement>(null);
   const [find, setFind] = useState<{ open: boolean; a: string; b: string }>({ open: false, a: '', b: '' });
+  // text before the last "Als Tabelle/Mindmap", for one-tap undo
+  const [before, setBefore] = useState<{ text: string; after: string } | null>(null);
+  const [note, setNote] = useState('');
   const aiCount = countAiFormatting(text);
+
+  /** converts the selection (or everything) into a table or a mind map */
+  const convert = (fn: (t: string) => string | null, what: string) => {
+    const el = ta.current!;
+    const { selectionStart: s, selectionEnd: e } = el;
+    const part = e > s ? text.slice(s, e) : text;
+    const result = fn(part);
+    if (!result) {
+      setNote(`Daraus konnte ich keine ${what} machen. Tipp: Stichpunkte wie „Begriff: Erklärung“ oder Überschriften mit Listen darunter funktionieren am besten.`);
+      return;
+    }
+    const next = e > s ? text.slice(0, s) + result + text.slice(e) : result;
+    setBefore({ text, after: next });
+    setNote('');
+    onChange(next);
+  };
 
   const wrap = (before: string, after = before) => {
     const el = ta.current!;
@@ -74,6 +94,11 @@ export function Editor({ text, onChange }: Props) {
         spellCheck={false}
       />
       <div className="editor-foot">
+        <button onClick={() => convert(toTable, 'Tabelle')} title="Macht aus dem Text (oder der Markierung) eine Tabelle">▦ Als Tabelle</button>
+        <button onClick={() => convert(toMindmap, 'Mindmap')} title="Macht aus dem Text (oder der Markierung) eine Mindmap">🧠 Als Mindmap</button>
+        {before && before.after === text && (
+          <button onClick={() => { onChange(before.text); setBefore(null); }}>↶ Wie vorher</button>
+        )}
         <button onClick={() => setFind({ ...find, open: !find.open })}>🔍 Suchen & ersetzen</button>
         {aiCount > 0 && (
           <button className="ai" onClick={() => onChange(stripAiFormatting(text))} title="Entfernt **, ##, Emojis usw.">
@@ -82,6 +107,9 @@ export function Editor({ text, onChange }: Props) {
         )}
         <span className="muted count">{text.length} Zeichen</span>
       </div>
+      {note && (
+        <p className="hint editor-note" onClick={() => setNote('')}>{note}</p>
+      )}
       {find.open && (
         <div className="find">
           <input placeholder="Suchen" value={find.a} onChange={(e) => setFind({ ...find, a: e.target.value })} />

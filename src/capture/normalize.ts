@@ -1,6 +1,6 @@
 // Converts strokes written in a setup box (screen pixels) into glyph space:
 // x-height = 1 unit, baseline y = 0, y down. Pure functions (unit-tested).
-import { bounds } from '../core/layout';
+import { bounds } from '../core/glyphs/glyphs';
 import type { GlyphStroke, GlyphVariant, InkPoint } from '../core/model';
 import { uuid } from '../core/rng';
 

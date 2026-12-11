@@ -42,10 +42,10 @@ export const KINDS: Record<PaperKind, string> = {
   cornell: 'Cornell',
 };
 
-export const PAPER_COLORS: Record<PaperColor, { bg: string; line: string; margin: string; label: string }> = {
-  white: { bg: '#ffffff', line: '#cdd8e3', margin: '#e8a3a3', label: 'Weiß' },
-  yellow: { bg: '#fdf6d8', line: '#d9cfa8', margin: '#e0a08f', label: 'Gelb' },
-  dark: { bg: '#262a2f', line: '#4a525c', margin: '#7a4a4a', label: 'Dunkel' },
+export const PAPER_COLORS: Record<PaperColor, { bg: string; line: string; margin: string; label: string; goodnotes: 'White' | 'Yellow' | 'Dark' }> = {
+  white: { bg: '#ffffff', line: '#cdd8e3', margin: '#e8a3a3', label: 'Weiß', goodnotes: 'White' },
+  yellow: { bg: '#f8f7e9', line: '#d9d3b4', margin: '#e0a08f', label: 'Gelb', goodnotes: 'Yellow' },
+  dark: { bg: '#2b2b2d', line: '#4f5259', margin: '#7a4a4a', label: 'Schwarz', goodnotes: 'Dark' },
 };
 
 export interface PageGeometry {

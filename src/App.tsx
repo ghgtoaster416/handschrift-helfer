@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useAccess } from './access/AccessGate';
+import { CodesDialog } from './access/CodesDialog';
 import { Setup } from './capture/Setup';
 import { DEFAULT_WRITING, layoutText, type WritingSettings } from './core/layout';
 import type { Profile, RenderedDocument } from './core/model';
 import { DEFAULT_PAPER, type PaperSettings } from './core/paper';
-import { INK_COLORS } from './core/pens';
+import { INK_COLORS, isDarkInk } from './core/pens';
 import { uuid } from './core/rng';
 import { db, loadSetting, saveSetting, type HistoryEntry } from './storage/db';
 import { Editor } from './ui/Editor';
@@ -41,7 +43,8 @@ export default function App() {
   const [doc, setDoc] = useState<RenderedDocument | null>(null);
   const [busy, setBusy] = useState(false);
   const [view, setView] = useState<{ setup: boolean; focus?: string[] }>({ setup: false });
-  const [dialog, setDialog] = useState<'export' | 'help' | 'menu' | 'name' | null>(null);
+  const [dialog, setDialog] = useState<'export' | 'help' | 'menu' | 'name' | 'codes' | null>(null);
+  const access = useAccess();
   const [historyList, setHistoryList] = useState<HistoryEntry[]>([]);
   const importRef = useRef<HTMLInputElement>(null);
 
@@ -81,6 +84,13 @@ export default function App() {
     }, 180);
     return () => clearTimeout(t);
   }, [text, profile, paper, w]);
+
+  // dark ink would vanish on black paper (and white ink on white paper): swap automatically
+  const changePaper = (p: PaperSettings) => {
+    if (p.color === 'dark' && isDarkInk(w.color)) setW({ ...w, color: '#f5f5f2' });
+    else if (p.color !== 'dark' && paper.color === 'dark' && !isDarkInk(w.color)) setW({ ...w, color: '#12358c' });
+    setPaper(p);
+  };
 
   const saveProfile = async (p: Profile) => {
     await db.saveProfile(p);
@@ -144,6 +154,7 @@ export default function App() {
           <span className="mark">✍︎</span> Handschrift-Helfer
         </div>
         <div className="head-actions">
+          {access?.role === 'master' && <button className="ghost" onClick={() => setDialog('codes')}>🔑 Codes</button>}
           <button className="ghost" onClick={() => setDialog('help')}>Hilfe</button>
           <button className="ghost" onClick={() => setDialog(dialog === 'menu' ? null : 'menu')}>
             Handschrift ▾
@@ -213,7 +224,7 @@ export default function App() {
       <main>
         <div className="left">
           <Editor text={text} onChange={setText} />
-          <SettingsBar w={w} paper={paper} profiles={profiles} profileId={profileId} onW={setW} onPaper={setPaper} onProfile={setProfileId} />
+          <SettingsBar w={w} paper={paper} profiles={profiles} profileId={profileId} onW={setW} onPaper={changePaper} onProfile={setProfileId} />
         </div>
         <Preview doc={doc} paper={paper} busy={busy} />
       </main>
@@ -255,6 +266,7 @@ export default function App() {
         />
       )}
       {dialog === 'help' && <HelpDialog onClose={() => setDialog(null)} />}
+      {dialog === 'codes' && access?.role === 'master' && <CodesDialog access={access} onClose={() => setDialog(null)} />}
       {dialog === 'name' && (
         <NameDialog
           initial={profiles.length ? `Handschrift ${profiles.length + 1}` : 'Meine Handschrift'}

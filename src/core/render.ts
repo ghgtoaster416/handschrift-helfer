@@ -38,11 +38,12 @@ export function drawPaper(ctx: Ctx, paper: PaperSettings, transparent = false) {
   }
 }
 
-export function drawStroke(ctx: Ctx, s: PageStroke) {
+export function drawStroke(ctx: Ctx, s: PageStroke, onDark = false) {
   if (s.points.length === 0) return;
   if (s.pen === 'ballpoint' || s.pen === 'highlighter') {
     ctx.save();
-    if (s.pen === 'highlighter') ctx.globalCompositeOperation = 'multiply';
+    // multiply would make the marker vanish on dark paper
+    if (s.pen === 'highlighter' && !onDark) ctx.globalCompositeOperation = 'multiply';
     ctx.strokeStyle = rgbaToCss(s.color, s.pen === 'highlighter' ? 0.55 : 1);
     ctx.lineWidth = s.width;
     ctx.lineCap = s.pen === 'highlighter' ? 'butt' : 'round';
@@ -66,6 +67,7 @@ export function drawStroke(ctx: Ctx, s: PageStroke) {
 /** Highlighter first so ink sits on top, like on paper. */
 export function drawPage(ctx: Ctx, page: RenderedPage, paper: PaperSettings, transparent = false) {
   drawPaper(ctx, paper, transparent);
-  for (const s of page.strokes) if (s.pen === 'highlighter') drawStroke(ctx, s);
-  for (const s of page.strokes) if (s.pen !== 'highlighter') drawStroke(ctx, s);
+  const dark = paper.color === 'dark' && !transparent;
+  for (const s of page.strokes) if (s.pen === 'highlighter') drawStroke(ctx, s, dark);
+  for (const s of page.strokes) if (s.pen !== 'highlighter') drawStroke(ctx, s, dark);
 }

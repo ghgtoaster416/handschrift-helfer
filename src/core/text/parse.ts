@@ -10,15 +10,26 @@ export interface Run {
   box?: boolean;
   /** vertical script position from TeX: 1 = superscript, -1 = subscript */
   script?: 1 | -1;
+  /** a formula written with the 2D maths layout ($…$); `text` then holds a linear stand-in */
+  math?: { tex: string; display?: boolean };
+}
+
+export type CellAlign = 'l' | 'c' | 'r';
+
+/** one topic of a mind map */
+export interface MindNode {
+  runs: Run[];
+  children: MindNode[];
 }
 
 export type Block =
   | { type: 'heading'; level: number; runs: Run[] }
   | { type: 'paragraph'; runs: Run[] }
   | { type: 'item'; ordered: boolean; marker: string; level: number; runs: Run[] }
-  | { type: 'table'; rows: Run[][][] }
-  | { type: 'math'; runs: Run[] }
+  | { type: 'table'; rows: Run[][][]; align?: (CellAlign | undefined)[] }
+  | { type: 'math'; tex: string }
   | { type: 'code'; lines: string[] }
+  | { type: 'mindmap'; root: MindNode }
   | { type: 'rule' }
   | { type: 'blank' };
 
@@ -27,24 +38,35 @@ export type Block =
 const EMOJI = /(?:\p{Extended_Pictographic}|\p{Regional_Indicator}|[\u{1F3FB}-\u{1F3FF}]|‍|️|⃣)/gu;
 
 export function removeEmojis(s: string): string {
-  return s.replace(EMOJI, '').replace(/[ \t]+$/gm, '').replace(/ {2,}/g, ' ');
+  // collapse gaps left by removed emojis, but keep indentation (nested lists, mind maps)
+  return s.replace(EMOJI, '').replace(/[ \t]+$/gm, '').replace(/(\S) {2,}/g, '$1 ');
 }
+
+/** text outside ``` blocks (mind maps and code stay as they are) */
+const outsideFences = (s: string, fn: (part: string) => string) =>
+  s.split(/(^```[^\n]*\n[\s\S]*?^```[ \t]*$)/m).map((part, i) => (i % 2 ? part : fn(part))).join('');
 
 /** "KI-Formatierung entfernen": plain text without Markdown syntax and emojis. */
 export function stripAiFormatting(s: string): string {
-  return removeEmojis(s)
-    .replace(/^#{1,6}\s+/gm, '')
-    .replace(/\*\*(.+?)\*\*/g, '$1')
-    .replace(/(^|[^*])\*(?!\s)(.+?)\*/g, '$1$2')
-    .replace(/^\s*[*+•]\s+/gm, '- ')
-    .replace(/^---+$/gm, '')
-    .replace(/`([^`]+)`/g, '$1')
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+  return outsideFences(s, (t) =>
+    removeEmojis(t)
+      .replace(/^#{1,6}\s+/gm, '')
+      .replace(/\*\*(.+?)\*\*/g, '$1')
+      .replace(/(^|[^*])\*(?!\s)(.+?)\*/g, '$1$2')
+      .replace(/^\s*[*+•]\s+/gm, '- ')
+      .replace(/^---+$/gm, '')
+      .replace(/`([^`]+)`/g, '$1')
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1'),
+  );
 }
 
 export function countAiFormatting(s: string): number {
-  const m = s.match(/\*\*|^#{1,6}\s|`|^---+$/gm)?.length ?? 0;
-  return m + (s.match(EMOJI)?.length ?? 0);
+  let n = 0;
+  outsideFences(s, (t) => {
+    n += (t.match(/\*\*|^#{1,6}\s|`|^---+$/gm)?.length ?? 0) + (t.match(EMOJI)?.length ?? 0);
+    return t;
+  });
+  return n;
 }
 
 // ---------------------------------------------------------------- TeX (linear fallback)
@@ -190,9 +212,10 @@ export function parseInline(s: string): Run[] {
       flush();
       st.box = false;
       i += 2;
-    } else if ((m = /^\$\$(.+?)\$\$/.exec(rest)) || (m = /^\$(?!\s)([^$\n]+?)\$/.exec(rest)) || (m = /^\\\((.+?)\\\)/.exec(rest))) {
+    } else if ((m = /^\$\$(.+?)\$\$/.exec(rest)) || (m = /^\$(?!\s)([^$\n]+?)(?<!\s)\$(?!\d)/.exec(rest)) || (m = /^\\\((.+?)\\\)/.exec(rest))) {
       flush();
-      runs.push(...texToRuns(m[1], pick(st)));
+      const tex = m[1].trim();
+      runs.push({ ...pick(st), text: texToRuns(tex).map((r) => r.text).join(''), math: { tex, display: m[0].startsWith('$$') } });
       i += m[0].length;
     } else if ((m = /^`([^`]+)`/.exec(rest))) {
       flush();
@@ -228,11 +251,33 @@ function pick(st: { bold: boolean; italic: boolean; highlight: boolean; underlin
 
 const TABLE_SEP = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
 
+function columnAlign(sep: string): (CellAlign | undefined)[] {
+  return splitRow(sep).map((c) => (c.startsWith(':') && c.endsWith(':') ? 'c' : c.endsWith(':') ? 'r' : c.startsWith(':') ? 'l' : undefined));
+}
+
+/** cells of a Markdown table row; a | inside $…$ (|x|) or written as \\| stays in the cell */
 function splitRow(line: string): string[] {
   let t = line.trim();
   if (t.startsWith('|')) t = t.slice(1);
-  if (t.endsWith('|')) t = t.slice(0, -1);
-  return t.split('|').map((c) => c.trim());
+  if (t.endsWith('|') && !t.endsWith('\\|')) t = t.slice(0, -1);
+  const cells: string[] = [];
+  let cur = '';
+  let inMath = false;
+  for (let i = 0; i < t.length; i++) {
+    const ch = t[i];
+    if (ch === '\\' && t[i + 1] === '|') {
+      cur += '|';
+      i++;
+    } else if (ch === '$') {
+      inMath = !inMath;
+      cur += ch;
+    } else if (ch === '|' && !inMath) {
+      cells.push(cur.trim());
+      cur = '';
+    } else cur += ch;
+  }
+  cells.push(cur.trim());
+  return cells;
 }
 
 export function parseBlocks(input: string, opts: { removeEmojis?: boolean } = {}): Block[] {
@@ -249,9 +294,12 @@ export function parseBlocks(input: string, opts: { removeEmojis?: boolean } = {}
       continue;
     }
     if (t.startsWith('```')) {
+      const lang = t.slice(3).trim().toLowerCase();
       const code: string[] = [];
       for (i++; i < lines.length && !lines[i].trim().startsWith('```'); i++) code.push(lines[i]);
-      blocks.push({ type: 'code', lines: code });
+      const isMap = lang === 'mindmap' || ((lang === 'mermaid' || lang === '') && code.find((l) => l.trim())?.trim() === 'mindmap');
+      const root = isMap ? parseMindmap(code) : null;
+      blocks.push(root ? { type: 'mindmap', root } : { type: 'code', lines: code });
       continue;
     }
     if (t.startsWith('$$') || t.startsWith('\\[')) {
@@ -262,13 +310,26 @@ export function parseBlocks(input: string, opts: { removeEmojis?: boolean } = {}
         for (i++; i < lines.length; i++) {
           const l = lines[i];
           if (l.trim().endsWith(close)) {
-            body += ' ' + l.trim().slice(0, -2);
+            body += '\n' + l.trim().slice(0, -2);
             break;
           }
-          body += ' ' + l.trim();
+          body += '\n' + l.trim();
         }
       }
-      blocks.push({ type: 'math', runs: texToRuns(body.trim()) });
+      if (body.trim()) blocks.push({ type: 'math', tex: body.trim() });
+      continue;
+    }
+    // a bare \begin{aligned} … \end{aligned} (or cases, matrix …) without $$ around it
+    if (/^\\begin\{[A-Za-z*]+\}/.test(t)) {
+      let body = '';
+      let depth = 0;
+      for (; i < lines.length; i++) {
+        const l = lines[i].trim();
+        body += (body ? '\n' : '') + l;
+        depth += (l.match(/\\begin\{/g)?.length ?? 0) - (l.match(/\\end\{/g)?.length ?? 0);
+        if (depth <= 0) break;
+      }
+      blocks.push({ type: 'math', tex: body });
       continue;
     }
     if ((m = /^(#{1,6})\s+(.*)$/.exec(t))) {
@@ -280,10 +341,13 @@ export function parseBlocks(input: string, opts: { removeEmojis?: boolean } = {}
       continue;
     }
     if (t.includes('|') && i + 1 < lines.length && TABLE_SEP.test(lines[i + 1])) {
-      const rows: Run[][][] = [splitRow(t).map(parseInline)];
-      for (i += 2; i < lines.length && lines[i].includes('|') && lines[i].trim(); i++) rows.push(splitRow(lines[i]).map(parseInline));
+      // <br> inside a cell starts a new line in that cell
+      const cells = (l: string) => splitRow(l).map((x) => parseInline(x.replace(/\s*<br\s*\/?>\s*/gi, '\n')));
+      const rows: Run[][][] = [cells(t)];
+      const align = columnAlign(lines[i + 1]);
+      for (i += 2; i < lines.length && lines[i].includes('|') && lines[i].trim(); i++) rows.push(cells(lines[i]));
       i--;
-      blocks.push({ type: 'table', rows });
+      blocks.push({ type: 'table', rows, align: align.some(Boolean) ? align : undefined });
       continue;
     }
     const indent = line.length - line.trimStart().length;
@@ -306,10 +370,38 @@ export function parseBlocks(input: string, opts: { removeEmojis?: boolean } = {}
   return blocks;
 }
 
+/**
+ * A mind map written as an indented list (first line = main topic) or in Mermaid's
+ * `mindmap` syntax (root((Thema)), node[Text], …).
+ */
+export function parseMindmap(lines: string[]): MindNode | null {
+  const items: { indent: number; text: string }[] = [];
+  for (const l of lines) {
+    const t = l.replace(/\t/g, '    ').trim();
+    if (!t || t === 'mindmap' || t.startsWith('::') || t.startsWith('%%')) continue;
+    const indent = l.replace(/\t/g, '    ').length - l.replace(/\t/g, '    ').trimStart().length;
+    let text = t.replace(/^([-*+•–]|\d+[.)])\s+/, '');
+    const m = /^[^\s()[\]{}]*(\(\(|\)\)|\{\{|\(|\[|\))(.+?)(\)\)|\(\(|\}\}|\)|\]|\()$/.exec(text);
+    if (m && m[2].trim()) text = m[2].trim();
+    text = text.replace(/^"(.*)"$/, '$1').replace(/^`(.*)`$/, '$1');
+    if (text) items.push({ indent, text });
+  }
+  if (!items.length) return null;
+  const root: MindNode = { runs: parseInline(items[0].text), children: [] };
+  const stack: { indent: number; node: MindNode }[] = [{ indent: items[0].indent, node: root }];
+  for (const it of items.slice(1)) {
+    const node: MindNode = { runs: parseInline(it.text), children: [] };
+    while (stack.length > 1 && stack[stack.length - 1].indent >= it.indent) stack.pop();
+    stack[stack.length - 1].node.children.push(node);
+    stack.push({ indent: it.indent, node });
+  }
+  return root;
+}
+
 export function documentTitle(blocks: Block[]): string {
   for (const b of blocks) {
-    if (b.type === 'heading' || b.type === 'paragraph' || b.type === 'item') {
-      const t = b.runs.map((r) => r.text).join('').trim();
+    if (b.type === 'heading' || b.type === 'paragraph' || b.type === 'item' || b.type === 'mindmap') {
+      const t = (b.type === 'mindmap' ? b.root.runs : b.runs).map((r) => r.text).join('').trim();
       if (t) return t.slice(0, 80);
     }
   }

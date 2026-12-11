@@ -9,6 +9,21 @@ ein Home-Bildschirm-Symbol hätte einen getrennten Speicher ohne deine Handschri
 - Läuft komplett im Browser (Safari auf dem iPad), auch offline nach dem ersten Besuch.
 - Deine Handschrift bleibt auf deinem Gerät (IndexedDB). Sicherung über „Handschrift → Sichern“.
 - Mehrere Handschriften pro Gerät (z.B. für Freunde).
+- Formeln wie von Hand (Brüche, Wurzeln, Gleichungssysteme, Matrizen, Integrale, `\ce{}`), Tabellen in vier Stilen,
+  Mindmaps; „Als Tabelle“ / „Als Mindmap“ baut beides aus normalem Text.
+
+## Zugang (Zugangscodes)
+
+Die App ist privat: Sie öffnet sich nur auf dem **Master-Gerät** und mit einem **Zugangscode** vom Master.
+Codes sind mit dem Schlüssel des Master-Geräts signiert (ECDSA P-256, WebCrypto; der private Schlüssel bleibt auf dem Gerät).
+Was gilt, steht in [`src/access/config.ts`](src/access/config.ts):
+
+- `masters`: Master-Kennungen (werden auf dem Sperrbildschirm unter „Ich bin der Besitzer“ angezeigt)
+- `generation`: um 1 erhöhen = alle bisherigen Codes ungültig
+- `revoked`: gesperrte Code-IDs (stehen in der Code-Liste des Masters)
+
+Ehrlicher Hinweis: Das ist eine Sperre für eine statische Seite ohne Server. Sie hält normale Nutzer zuverlässig fern,
+aber wer programmieren kann, kann sie im Browser umgehen.
 
 ## Entwicklung
 
