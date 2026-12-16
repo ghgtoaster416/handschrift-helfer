@@ -1,6 +1,7 @@
 // Renders sample answers (maths, tables, mind map) to PNG for a quick look:
 // npx vite-node tools/preview-sample.ts <out-dir> [paper-kind] [align]
-import { mkdirSync, writeFileSync } from 'node:fs';
+// TEXT_FILE=some.md renders that text instead of the built-in samples.
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { DEFAULT_WRITING, layoutText, type LetterAlign } from '../src/core/layout';
 import { DEFAULT_PAPER, type PaperKind } from '../src/core/paper';
 import { rasterize, toPng, type Raster } from './raster';
@@ -88,7 +89,8 @@ Danach geht der Text normal weiter.
 };
 
 mkdirSync(out, { recursive: true });
-for (const [name, text] of Object.entries(SAMPLES)) {
+const own = process.env.TEXT_FILE;
+for (const [name, text] of Object.entries(own ? { text: readFileSync(own, 'utf8') } : SAMPLES)) {
   const paper = { ...DEFAULT_PAPER, kind };
   const doc = layoutText(text, null, paper, { ...DEFAULT_WRITING, align, seed: 3 });
   const scale = Number(process.env.SCALE ?? 2);

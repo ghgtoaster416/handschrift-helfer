@@ -456,6 +456,25 @@ class Parser {
 
 }
 
+/** commands the parser handles itself (besides the symbol/function tables above) */
+const STRUCTURE = new Set([
+  'frac', 'dfrac', 'tfrac', 'cfrac', 'binom', 'dbinom', 'tbinom', 'choose', 'sqrt', 'operatorname',
+  'text', 'textrm', 'textnormal', 'textbf', 'textit', 'textsf', 'texttt', 'mbox', 'mathrm', 'mathsf', 'mathtt', 'textup', 'emph',
+  'mathbb', 'Bbb', 'mathbf', 'mathit', 'mathcal', 'mathscr', 'mathfrak', 'boldsymbol', 'bm', 'pmb', 'mathnormal',
+  'left', 'right', 'middle', 'begin', 'end', 'overset', 'stackrel', 'underset', 'not', 'ce', 'pu', 'color', 'textcolor',
+  'colorbox', 'phantom', 'hphantom', 'vphantom', 'tag', 'displaystyle', 'textstyle', 'limits', 'nolimits', 'lbrace', 'rbrace',
+  'vert', 'Vert', 'xrightleftharpoons',
+]);
+
+/** Is \name a command the maths layout understands? (used to find formulas pasted without $…$) */
+export function isTexCommand(name: string): boolean {
+  return (
+    name in SYMBOLS || name in BIG_OPS || LIMIT_FNS.has(name) || FNS.has(name) || (name in SPACES && name.length > 1) ||
+    name in BIG_SIZES || /^(big|Big|bigg|Bigg)[lrm]$/.test(name) || ACCENTS.has(name) || STRUCTURE.has(name) ||
+    /^x(right|left|Right|Left|leftright)arrow$/.test(name)
+  );
+}
+
 function charNode(c: string): MNode {
   if ('+-*±∓·×÷'.includes(c)) return sym(c === '-' ? '−' : c === '*' ? '·' : c, 'bin');
   if ('=<>≤≥≠≈≡→←⇒⇔∈⊂'.includes(c)) return sym(c, 'rel');

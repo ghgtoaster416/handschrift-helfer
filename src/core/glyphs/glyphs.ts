@@ -68,6 +68,8 @@ const DOUBLE_STRUCK: Record<string, string> = { ℝ: 'R', ℕ: 'N', ℤ: 'Z', �
 const X_LETTERS = new Set('acemnorsuvwxzäöüæœøñ'.split(''));
 const BASE_LETTERS = new Set('bdhiklt0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜßÆŒØ'.split(''));
 const DESC_LETTERS = new Set('gpqy'.split(''));
+/** signs that belong in the middle of the x-height (+ = < …), wherever they were written in the box */
+const MID_SIGNS = new Set('+-−–=±∓×·÷<>≤≥≠≈≡~→←↔⇒⇐⇔'.split(''));
 
 export interface GlyphPiece {
   v: GlyphVariant;
@@ -188,6 +190,7 @@ export class Glyphs {
     if (X_LETTERS.has(ch) || BASE_LETTERS.has(ch)) d = -v.maxY;
     else if (DESC_LETTERS.has(ch)) d = this.metrics.xTop - v.minY;
     else if (ch === 'j') d = this.metrics.descBottom - v.maxY;
+    else if (MID_SIGNS.has(ch)) return Math.max(-0.7, Math.min(0.7, this.metrics.xTop / 2 - (v.minY + v.maxY) / 2));
     else return 0;
     return Math.max(-0.4, Math.min(0.4, d));
   }

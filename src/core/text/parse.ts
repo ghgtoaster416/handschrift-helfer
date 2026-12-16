@@ -1,4 +1,5 @@
 // Pasted text (Claude/ChatGPT Markdown) -> blocks of styled runs.
+import { isTexLine, lineTex, splitNakedTex } from './nakedtex';
 
 export interface Run {
   text: string;
@@ -184,8 +185,10 @@ export function parseInline(s: string): Run[] {
   const runs: Run[] = [];
   const st = { bold: false, italic: false, highlight: false, underline: false, box: false };
   let buf = '';
+  const math = (tex: string, display?: boolean): Run => ({ ...pick(st), text: texToRuns(tex).map((r) => r.text).join(''), math: { tex, display } });
   const flush = () => {
-    if (buf) runs.push({ text: buf, ...pick(st) });
+    // formulas pasted without $…$ inside the text become maths too
+    for (const p of buf ? splitNakedTex(buf) : []) runs.push(p.tex ? math(p.tex) : { text: p.text, ...pick(st) });
     buf = '';
   };
   let i = 0;
@@ -212,10 +215,9 @@ export function parseInline(s: string): Run[] {
       flush();
       st.box = false;
       i += 2;
-    } else if ((m = /^\$\$(.+?)\$\$/.exec(rest)) || (m = /^\$(?!\s)([^$\n]+?)(?<!\s)\$(?!\d)/.exec(rest)) || (m = /^\\\((.+?)\\\)/.exec(rest))) {
+    } else if ((m = /^\$\$(.+?)\$\$/.exec(rest)) || (m = /^\$(?!\s)([^$\n]+?)(?<!\s)\$(?!\d)/.exec(rest)) || (m = /^\\\((.+?)\\\)/.exec(rest)) || (m = /^\\\[(.+?)\\\]/.exec(rest))) {
       flush();
-      const tex = m[1].trim();
-      runs.push({ ...pick(st), text: texToRuns(tex).map((r) => r.text).join(''), math: { tex, display: m[0].startsWith('$$') } });
+      runs.push(math(m[1].trim(), m[0].startsWith('$$') || m[0].startsWith('\\[')));
       i += m[0].length;
     } else if ((m = /^`([^`]+)`/.exec(rest))) {
       flush();
@@ -304,20 +306,22 @@ export function parseBlocks(input: string, opts: { removeEmojis?: boolean } = {}
     }
     if (t.startsWith('$$') || t.startsWith('\\[')) {
       const close = t.startsWith('$$') ? '$$' : '\\]';
-      let body = t.slice(2);
-      if (body.trimEnd().endsWith(close)) body = body.trimEnd().slice(0, -2);
-      else {
-        for (i++; i < lines.length; i++) {
-          const l = lines[i];
-          if (l.trim().endsWith(close)) {
-            body += '\n' + l.trim().slice(0, -2);
-            break;
-          }
-          body += '\n' + l.trim();
-        }
+      const first = t.slice(2);
+      const inLine = first.indexOf(close);
+      // closing on a later line (and that line exists); "$$x$$ und weiter" stays a paragraph
+      const end = inLine >= 0 ? i : lines.findIndex((l, j) => j > i && l.trim().endsWith(close));
+      if (end === i && inLine === first.trimEnd().length - 2) {
+        const body = first.trimEnd().slice(0, -2).trim();
+        if (body) blocks.push({ type: 'math', tex: body });
+        continue;
       }
-      if (body.trim()) blocks.push({ type: 'math', tex: body.trim() });
-      continue;
+      if (end > i) {
+        let body = first;
+        for (i++; i < end; i++) body += '\n' + lines[i].trim();
+        body += '\n' + lines[end].trim().slice(0, -2);
+        if (body.trim()) blocks.push({ type: 'math', tex: body.trim() });
+        continue;
+      }
     }
     // a bare \begin{aligned} … \end{aligned} (or cases, matrix …) without $$ around it
     if (/^\\begin\{[A-Za-z*]+\}/.test(t)) {
@@ -362,6 +366,13 @@ export function parseBlocks(input: string, opts: { removeEmojis?: boolean } = {}
     }
     if (t.startsWith('>')) {
       blocks.push({ type: 'paragraph', runs: parseInline(t.replace(/^>\s?/, '')) });
+      continue;
+    }
+    // a line that is one formula without $$ around it (lines ending in \\ continue it)
+    if (isTexLine(t)) {
+      const body = [t];
+      while (/\\\\\s*$/.test(lines[i]) && i + 1 < lines.length && isTexLine(lines[i + 1], true)) body.push(lines[++i]);
+      blocks.push({ type: 'math', tex: lineTex(body) });
       continue;
     }
     blocks.push({ type: 'paragraph', runs: parseInline(t) });
