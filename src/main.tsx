@@ -3,6 +3,9 @@ import { createRoot } from 'react-dom/client';
 import { AccessGate } from './access/AccessGate';
 import App from './App';
 import './styles.css';
+import { initTheme } from './ui/theme';
+
+initTheme();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

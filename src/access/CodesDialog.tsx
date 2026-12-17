@@ -37,10 +37,10 @@ export function CodesDialog({ access, onClose }: { access: Extract<Access, { rol
   const copy = (text: string, what: string) => navigator.clipboard?.writeText(text).then(() => setCopied(what)).catch(() => {});
 
   const share = async (c: IssuedCode) => {
-    const text = `Dein Zugang zum Handschrift-Helfer (${c.name}): einfach antippen ↓`;
+    const text = `Dein Zugang zum Goodnotes Helfer (${c.name}): einfach antippen ↓`;
     if (navigator.share) {
       try {
-        await navigator.share({ title: 'Handschrift-Helfer', text, url: c.link });
+        await navigator.share({ title: 'Goodnotes Helfer', text, url: c.link });
         return;
       } catch {
         // cancelled

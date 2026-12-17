@@ -12,8 +12,10 @@ import { Editor } from './ui/Editor';
 import { ExportDialog } from './ui/ExportDialog';
 import { shareOrDownload } from './ui/share';
 import { HelpDialog } from './ui/HelpDialog';
+import { Presence } from './ui/Presence';
 import { Preview } from './ui/Preview';
 import { SettingsBar } from './ui/SettingsBar';
+import { ThemeMenu } from './ui/ThemeMenu';
 
 const SAMPLE = `## Lernzettel: Französische Revolution
 
@@ -43,7 +45,7 @@ export default function App() {
   const [doc, setDoc] = useState<RenderedDocument | null>(null);
   const [busy, setBusy] = useState(false);
   const [view, setView] = useState<{ setup: boolean; focus?: string[] }>({ setup: false });
-  const [dialog, setDialog] = useState<'export' | 'help' | 'menu' | 'name' | 'codes' | null>(null);
+  const [dialog, setDialog] = useState<'export' | 'help' | 'menu' | 'theme' | 'name' | 'codes' | null>(null);
   const access = useAccess();
   const [historyList, setHistoryList] = useState<HistoryEntry[]>([]);
   const importRef = useRef<HTMLInputElement>(null);
@@ -66,6 +68,21 @@ export default function App() {
       clearTimeout(warm);
     };
   }, []);
+
+  // Escape closes any dialog; a tap outside closes the small menus
+  useEffect(() => {
+    if (!dialog) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setDialog(null);
+    const onDown = (e: PointerEvent) => {
+      if ((dialog === 'menu' || dialog === 'theme') && !(e.target as Element).closest?.('.menu, .head-actions')) setDialog(null);
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('pointerdown', onDown);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('pointerdown', onDown);
+    };
+  }, [dialog]);
 
   useEffect(() => localStorage.setItem('hh.text', text), [text]);
   useEffect(() => saveSetting('writing', w), [w]);
@@ -151,16 +168,26 @@ export default function App() {
     <div className="app">
       <header>
         <div className="logo">
-          <span className="mark">✍︎</span> Handschrift-Helfer
+          <span className="mark">✍︎</span> <span className="logo-text">Goodnotes Helfer</span>
         </div>
         <div className="head-actions">
-          {access?.role === 'master' && <button className="ghost" onClick={() => setDialog('codes')}>🔑 Codes</button>}
+          {access?.role === 'master' && (
+            <button className="ghost" onClick={() => setDialog('codes')} aria-label="Codes">
+              🔑 <span className="label">Codes</span>
+            </button>
+          )}
+          <button className="ghost" onClick={() => setDialog(dialog === 'theme' ? null : 'theme')} aria-label="Design">
+            🎨 <span className="label">Design</span>
+          </button>
           <button className="ghost" onClick={() => setDialog('help')}>Hilfe</button>
           <button className="ghost" onClick={() => setDialog(dialog === 'menu' ? null : 'menu')}>
             Handschrift ▾
           </button>
         </div>
-        {dialog === 'menu' && (
+        <Presence show={dialog === 'theme'}>
+          <ThemeMenu onClose={() => setDialog(null)} />
+        </Presence>
+        <Presence show={dialog === 'menu'}>
           <div className="menu card" onMouseLeave={() => setDialog(null)}>
             {profile ? (
               <>
@@ -190,7 +217,7 @@ export default function App() {
             <button onClick={newProfile}>＋ Neue Handschrift</button>
             <button onClick={() => importRef.current?.click()}>📂 Laden (Datei)</button>
           </div>
-        )}
+        </Presence>
         <input
           ref={importRef}
           type="file"
@@ -251,8 +278,8 @@ export default function App() {
         </section>
       )}
 
-      {dialog === 'export' && doc && (
-        <ExportDialog
+      <Presence show={dialog === 'export' && !!doc}>
+        {doc && <ExportDialog
           doc={doc}
           paper={paper}
           profileName={profile?.name ?? 'Demo-Schrift'}
@@ -263,17 +290,21 @@ export default function App() {
               await db.addHistory({ id: uuid(), name: f.name, kind, createdAt: Date.now(), profileName: profile?.name ?? 'Demo-Schrift', pages: doc.pages.length, blob: f });
             setHistoryList(await db.history());
           }}
-        />
-      )}
-      {dialog === 'help' && <HelpDialog onClose={() => setDialog(null)} />}
-      {dialog === 'codes' && access?.role === 'master' && <CodesDialog access={access} onClose={() => setDialog(null)} />}
-      {dialog === 'name' && (
+        />}
+      </Presence>
+      <Presence show={dialog === 'help'}>
+        <HelpDialog onClose={() => setDialog(null)} />
+      </Presence>
+      <Presence show={dialog === 'codes' && access?.role === 'master'}>
+        {access?.role === 'master' && <CodesDialog access={access} onClose={() => setDialog(null)} />}
+      </Presence>
+      <Presence show={dialog === 'name'}>
         <NameDialog
           initial={profiles.length ? `Handschrift ${profiles.length + 1}` : 'Meine Handschrift'}
           onCancel={() => setDialog(null)}
           onOk={createProfile}
         />
-      )}
+      </Presence>
     </div>
   );
 }

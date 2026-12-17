@@ -1,6 +1,6 @@
 {
-  "name": "Handschrift-Helfer",
-  "short_name": "Handschrift",
+  "name": "Goodnotes Helfer",
+  "short_name": "GN Helfer",
   "description": "Text in deiner eigenen Handschrift – als echte GoodNotes-Tinte, PDF oder PNG.",
   "start_url": "./",
   "scope": "./",

@@ -120,7 +120,7 @@ function LockScreen({ state, onOpen }: { state: Extract<State, { phase: 'locked'
   return (
     <div className="lock">
       <div className="lock-card">
-        <div className="logo"><span className="mark">✍︎</span> Handschrift-Helfer</div>
+        <div className="logo"><span className="mark">✍︎</span> Goodnotes Helfer</div>
         <h2>🔒 Zugang nur mit Code</h2>
         <p className="muted">Diese App ist privat. Du brauchst einen Zugangscode vom Besitzer – meistens als Link, den du einfach antippst.</p>
         <form

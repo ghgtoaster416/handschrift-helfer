@@ -1,4 +1,6 @@
-# Handschrift-Helfer
+# Goodnotes Helfer
+
+_Privates Hilfsprogramm – nicht von Goodnotes Ltd. „Goodnotes“ ist eine Marke von Goodnotes Ltd._
 
 Text (z.B. eine Antwort von Claude) einfügen → er wird in **deiner eigenen Handschrift** geschrieben:
 als **GoodNotes-Datei mit echter Tinte** (radieren, Lasso, umfärben), als PDF oder als PNG.

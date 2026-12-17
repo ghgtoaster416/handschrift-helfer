@@ -69,13 +69,22 @@ export function WritingPad({ initial, count, penOnly, onChange, onPenSeen }: Pro
     const ctx = c.getContext('2d')!;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, size.w, H);
+    // colours of the current theme (styles.css)
+    const css = getComputedStyle(c);
+    const col = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
+    const C = {
+      empty: col('--pad-empty', '#fbfcfe'), filled: col('--pad-filled', '#ffffff'), armed: col('--pad-armed', '#fff1f1'),
+      edge: col('--pad-edge', '#d5dde8'), edgeFilled: col('--pad-edge-filled', '#9fb7d6'), armedEdge: col('--pad-armed-edge', '#d64545'),
+      guide: col('--pad-guide', '#e3e8ef'), mid: col('--pad-mid', '#c9d4e2'), base: col('--pad-base', '#8aa3c2'),
+      num: col('--pad-num', '#b4c0cf'), ink: col('--pad-ink', '#12358c'),
+    };
     const { width: bw, height: bh } = size.box;
     for (let i = 0; i < count; i++) {
       const o = boxOrigin(i);
       const filled = boxes.current[i]?.length > 0;
       const isArmed = armed === i;
-      ctx.fillStyle = isArmed ? '#fff1f1' : filled ? '#ffffff' : '#fbfcfe';
-      ctx.strokeStyle = isArmed ? '#d64545' : filled ? '#9fb7d6' : '#d5dde8';
+      ctx.fillStyle = isArmed ? C.armed : filled ? C.filled : C.empty;
+      ctx.strokeStyle = isArmed ? C.armedEdge : filled ? C.edgeFilled : C.edge;
       ctx.lineWidth = isArmed ? 2 : 1;
       roundRect(ctx, o.x + 0.5, o.y + 0.5, bw - 1, bh - 1, 10);
       ctx.fill();
@@ -90,15 +99,15 @@ export function WritingPad({ initial, count, penOnly, onChange, onPenSeen }: Pro
         ctx.stroke();
         ctx.restore();
       };
-      line(GUIDES.cap, '#e3e8ef');
-      line(GUIDES.mid, '#c9d4e2', [4, 4]);
-      line(GUIDES.base, '#8aa3c2');
-      line(GUIDES.desc, '#e3e8ef');
-      ctx.fillStyle = '#b4c0cf';
+      line(GUIDES.cap, C.guide);
+      line(GUIDES.mid, C.mid, [4, 4]);
+      line(GUIDES.base, C.base);
+      line(GUIDES.desc, C.guide);
+      ctx.fillStyle = C.num;
       ctx.font = '11px system-ui';
       ctx.fillText(String(i + 1), o.x + 8, o.y + 15);
       // ink
-      ctx.strokeStyle = '#12358c';
+      ctx.strokeStyle = C.ink;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       for (const s of boxes.current[i] ?? []) {
@@ -115,7 +124,7 @@ export function WritingPad({ initial, count, penOnly, onChange, onPenSeen }: Pro
           const a = toBoxSpace(s.points[0], size.box);
           ctx.beginPath();
           ctx.arc(o.x + a.x, o.y + a.y, 1.6, 0, Math.PI * 2);
-          ctx.fillStyle = '#12358c';
+          ctx.fillStyle = C.ink;
           ctx.fill();
         }
       }

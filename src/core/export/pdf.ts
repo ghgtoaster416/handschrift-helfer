@@ -55,7 +55,7 @@ export async function paperPdf(paper: PaperSettings): Promise<Uint8Array> {
 export async function documentPdf(rd: RenderedDocument, paper: PaperSettings, transparent = false): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   doc.setTitle(rd.title);
-  doc.setCreator('Handschrift-Helfer');
+  doc.setCreator('Goodnotes Helfer');
   const { w, h } = pageSize(paper);
   for (const p of rd.pages) {
     const page = doc.addPage([w, h]);

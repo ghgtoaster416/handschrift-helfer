@@ -47,6 +47,12 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
           Wichtig am iPad: Safari und ein Symbol auf dem Home-Bildschirm haben <b>getrennte Speicher</b>. Der Kurzbefehl öffnet
           Safari – richte deine Handschrift deshalb in Safari ein und mach danach eine Sicherung.
         </p>
+        <h3>Aussehen</h3>
+        <p>
+          Oben unter <b>🎨 Design</b> wählst du ein Farbthema: Klassisch, Papier, Salbei, Lavendel, Nacht – oder Automatisch (hell
+          am Tag, dunkel im Dunkelmodus deines iPads). Das ändert nur die App, nicht deine Seiten.
+        </p>
+        <p className="muted small">Goodnotes Helfer ist ein privates Hilfsprogramm und nicht von Goodnotes Ltd.</p>
         <p className="muted small">Demo-Schrift: „EMS Readability“ (SIL Open Font License). GoodNotes-Format nach den offenen Projekten InkLift, inkterop und parser-for-goodnotes (MIT).</p>
       </div>
     </div>

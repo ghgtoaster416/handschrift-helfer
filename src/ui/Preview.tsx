@@ -37,7 +37,7 @@ export function Preview({ doc, paper, busy }: { doc: RenderedDocument | null; pa
   return (
     <div className={`preview card ${zoom ? 'zoom' : ''}`} ref={wrap}>
       <div className="preview-head">
-        <span>{busy ? 'Schreibe …' : `${pages.length} Seite${pages.length === 1 ? '' : 'n'}`}</span>
+        <span>{busy ? <><span className="busy-dot" />Schreibe …</> : `${pages.length} Seite${pages.length === 1 ? '' : 'n'}`}</span>
         <button className="ghost small" onClick={() => setZoom(!zoom)}>{zoom ? '⤡ Klein' : '⤢ Groß'}</button>
       </div>
       <div className="pages">
